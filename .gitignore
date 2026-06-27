@@ -20,6 +20,10 @@
 # production
 /build
 
+# .NET
+**/bin/
+**/obj/
+
 # misc
 .DS_Store
 *.pem
@@ -39,3 +43,17 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# python model service
+model-service/.venv/
+model-service/**/__pycache__/
+model-service/data/*.csv
+model-service/artifacts/*.joblib
+!model-service/data/.gitkeep
+!model-service/artifacts/.gitkeep
+
+appsettings.Development.json
+
+.vscode/
+app/.agents/
+app/skills-lock.json
