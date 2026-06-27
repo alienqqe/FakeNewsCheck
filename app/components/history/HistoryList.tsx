@@ -10,6 +10,8 @@ import {
 } from '@/app/types/HistoryResponse'
 import { useRouter } from 'next/navigation'
 
+const INPUT_PREVIEW_LENGTH = 220
+
 const isArticleResult = (
   result: FactCheckHistoryItem['resultJson'],
 ): result is StoredPredictionResult => {
@@ -38,6 +40,18 @@ const formatDate = (date: string) => {
     day: 'numeric',
     year: 'numeric',
   }).format(new Date(date))
+}
+
+const shouldCollapseInput = (item: FactCheckHistoryItem) => {
+  return item.inputType === 'text' && item.inputValue.length > INPUT_PREVIEW_LENGTH
+}
+
+const getInputPreview = (inputValue: string) => {
+  if (inputValue.length <= INPUT_PREVIEW_LENGTH) {
+    return inputValue
+  }
+
+  return `${inputValue.slice(0, INPUT_PREVIEW_LENGTH).trim()}...`
 }
 
 const getHistoryStats = (item: FactCheckHistoryItem) => {
@@ -189,8 +203,18 @@ const HistoryList = () => {
                     </span>
                   </div>
                   <h3 className='mt-2 break-words text-sm font-semibold leading-6 text-zinc-950'>
-                    {item.inputValue}
+                    {getInputPreview(item.inputValue)}
                   </h3>
+                  {shouldCollapseInput(item) && (
+                    <details className='mt-3 rounded-md border border-zinc-200 bg-white px-3 py-2'>
+                      <summary className='cursor-pointer text-sm font-medium text-zinc-700 transition hover:text-zinc-950'>
+                        Show full article text
+                      </summary>
+                      <p className='mt-3 max-h-56 overflow-y-auto whitespace-pre-wrap break-words rounded-md bg-zinc-50 p-3 text-sm font-normal leading-6 text-zinc-600'>
+                        {item.inputValue}
+                      </p>
+                    </details>
+                  )}
                   <p className='mt-1 text-sm text-zinc-600'>{stats.summary}</p>
                 </div>
 
