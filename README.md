@@ -1,36 +1,208 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Fake News Check
 
-## Getting Started
+Fake News Check is a full-stack fact-checking MVP. Users can paste an article URL, paste article text, or check a single claim. The app searches the web for evidence, sends claim/evidence pairs to a Python NLI model service, and stores authenticated users' fact-check history.
 
-First, run the development server:
+## Tech Stack
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+- **Frontend:** Next.js, React, TypeScript, Zustand, React Query, Tailwind CSS
+- **Backend API:** ASP.NET Core Web API, JWT auth, HttpOnly refresh-token cookies
+- **Database:** PostgreSQL, tested with Neon
+- **Model service:** FastAPI, Hugging Face Transformers, DeBERTa NLI model
+- **Web search:** Tavily API
+
+## Architecture
+
+```text
+Next.js frontend
+  -> ASP.NET Core API
+      -> Tavily web search
+      -> FastAPI model service
+      -> PostgreSQL history/auth database
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Features
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+- Register, log in, refresh session, and log out
+- Check article URLs
+- Check pasted article text
+- Check a single claim
+- Retrieve supporting/refuting evidence from web search
+- Verify claims with an NLI model
+- Save and view fact-check history
+- Delete history items
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Prerequisites
 
-## Learn More
+Install:
 
-To learn more about Next.js, take a look at the following resources:
+- Node.js
+- .NET SDK
+- Python 3.10+
+- PostgreSQL database, for example Neon
+- Tavily API key
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Environment Setup
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+### Frontend
 
-## Deploy on Vercel
+Create `.env.local` in the project root:
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+```env
+NEXT_PUBLIC_BACKEND_URL=http://localhost:5105
+```
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+### Backend
+
+Create `FakeNewsWebApp/appsettings.Development.json`:
+
+```json
+{
+  "ConnectionStrings": {
+    "DefaultConnection": "Host=your-host;Database=your-db;Username=your-user;Password=your-password;SSL Mode=Require"
+  },
+  "Frontend": {
+    "BaseUrl": "http://localhost:3000"
+  },
+  "ModelService": {
+    "BaseUrl": "http://localhost:8000"
+  },
+  "Tavily": {
+    "ApiKey": "your-tavily-api-key"
+  },
+  "Jwt": {
+    "Secret": "use-a-long-random-secret-for-local-dev",
+    "Issuer": "FakeNewsWebApp",
+    "Audience": "FakeNewsFrontend",
+    "AccessTokenMinutes": "15"
+  }
+}
+```
+
+Do not commit `.env.local` or `appsettings.Development.json`.
+
+## Database
+
+The backend expects these tables:
+
+- `users`
+- `refreshTokens`
+- `factChecks`
+
+The C# entity models are in `FakeNewsWebApp/models`.
+
+## Run Locally
+
+Open three terminals.
+
+### 1. Start the model service
+
+```bash
+cd model-service
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+uvicorn app.main:app --reload --port 8000
+```
+
+The first run can take a while because the Hugging Face model is downloaded.
+
+Test it:
+
+```bash
+curl http://localhost:8000/health
+```
+
+### 2. Start the .NET API
+
+```bash
+cd FakeNewsWebApp
+dotnet run
+```
+
+The API should run on:
+
+```text
+http://localhost:5105
+```
+
+Test it:
+
+```bash
+curl http://localhost:5105/api/predictions/search-test?query=EU%20petrol%20cars%202035
+```
+
+### 3. Start the frontend
+
+From the project root:
+
+```bash
+npm install
+npm run dev
+```
+
+Open:
+
+```text
+http://localhost:3000
+```
+
+## Useful Commands
+
+```bash
+npm run build
+npm run lint
+dotnet build FakeNewsWebApp.sln
+```
+
+## API Overview
+
+Auth:
+
+```text
+POST /api/auth/register
+POST /api/auth/login
+POST /api/auth/refresh
+POST /api/auth/logout
+GET  /api/auth/me
+```
+
+Fact checking:
+
+```text
+POST /api/predictions/fact-check-url
+POST /api/predictions/fact-check-text
+POST /api/predictions/fact-check-claim
+```
+
+History:
+
+```text
+GET    /api/history
+GET    /api/history/{id}
+DELETE /api/history/{id}
+```
+
+Model service:
+
+```text
+GET  /health
+POST /verify
+```
+
+## Notes
+
+- Some news sites block scraping. If URL extraction fails, paste the article text instead.
+- The model does not "know truth" by itself. It checks whether retrieved evidence supports, refutes, or does not prove a claim.
+- Search quality affects verdict quality.
+- For production, use HTTPS and keep the refresh token cookie `HttpOnly`, `Secure`, and `SameSite=None` when frontend and backend are on different domains.
+
+## Deployment Idea
+
+A simple portfolio deployment:
+
+- Frontend: Vercel
+- .NET API: Render, Fly.io, or Azure Container Apps
+- FastAPI model service: Render, Fly.io, or Hugging Face Spaces
+- Database: Neon
+
+Set production environment variables instead of committing secrets.

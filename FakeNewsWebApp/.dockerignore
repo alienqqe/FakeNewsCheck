@@ -1,0 +1,10 @@
+bin/
+obj/
+
+appsettings.Development.json
+.env
+.env.*
+
+.DS_Store
+.vs/
+.vscode/
