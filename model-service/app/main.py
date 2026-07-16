@@ -26,6 +26,11 @@ def get_verifier() -> FactCheckVerifier:
     return FactCheckVerifier()
 
 
+@app.get("/")
+def root() -> dict:
+    return {"status": "ok"}
+
+
 @app.get("/health")
 def health() -> dict:
     return {"status": "ok"}
