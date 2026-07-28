@@ -18,8 +18,11 @@ const AuthInitializer = () => {
     hasRestoredAuth.current = true
 
     const restoreAuth = async () => {
-      await refreshAccessToken()
-      setAuthReady()
+      try {
+        await refreshAccessToken()
+      } finally {
+        setAuthReady()
+      }
     }
 
     restoreAuth()

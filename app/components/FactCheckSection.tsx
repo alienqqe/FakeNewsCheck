@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation'
 import ArticleCheck from './ArticleCheck'
 import SingleClaimCheck from './SingleClaimCheck'
 import { useAuthStore } from '../store/useAuthStore'
+import AuthLoadingState from './AuthLoadingState'
 
 const FactCheckSection = () => {
   const router = useRouter()
@@ -18,7 +19,7 @@ const FactCheckSection = () => {
   }, [isAuthReady, isAuthenticated, router])
 
   if (!isAuthReady || !isAuthenticated) {
-    return null
+    return <AuthLoadingState />
   }
 
   return (

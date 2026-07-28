@@ -78,12 +78,7 @@ public class AuthController : ControllerBase
             await _authService.Logout(refreshToken);
         }
 
-        Response.Cookies.Delete("refreshToken", new CookieOptions
-        {
-            HttpOnly = true,
-            Secure = !_environment.IsDevelopment(),
-            SameSite = GetRefreshCookieSameSiteMode()
-        });
+        DeleteRefreshCookie();
 
         return Ok(new
         {
@@ -126,6 +121,7 @@ public class AuthController : ControllerBase
         {
             var result = await _authService.Register(request);
 
+            DeleteRefreshCookie();
             Response.Cookies.Append("refreshToken", result.RefreshToken, CreateRefreshCookieOptions());
 
             return Ok(result);
@@ -146,6 +142,7 @@ public class AuthController : ControllerBase
         {
             var result = await _authService.Login(request);
 
+            DeleteRefreshCookie();
             Response.Cookies.Append("refreshToken", result.RefreshToken, CreateRefreshCookieOptions());
 
             return Ok(result);
@@ -161,13 +158,55 @@ public class AuthController : ControllerBase
 
     private CookieOptions CreateRefreshCookieOptions()
     {
-        return new CookieOptions
+        var options = new CookieOptions
         {
             HttpOnly = true,
             Secure = !_environment.IsDevelopment(),
             SameSite = GetRefreshCookieSameSiteMode(),
             Expires = DateTimeOffset.UtcNow.AddDays(7)
         };
+
+        AddPartitionedCookieAttribute(options);
+
+        return options;
+    }
+
+    private CookieOptions CreateRefreshCookieDeleteOptions()
+    {
+        var options = new CookieOptions
+        {
+            HttpOnly = true,
+            Secure = !_environment.IsDevelopment(),
+            SameSite = GetRefreshCookieSameSiteMode()
+        };
+
+        AddPartitionedCookieAttribute(options);
+
+        return options;
+    }
+
+    private CookieOptions CreateLegacyRefreshCookieDeleteOptions()
+    {
+        return new CookieOptions
+        {
+            HttpOnly = true,
+            Secure = !_environment.IsDevelopment(),
+            SameSite = GetRefreshCookieSameSiteMode()
+        };
+    }
+
+    private void DeleteRefreshCookie()
+    {
+        Response.Cookies.Delete("refreshToken", CreateLegacyRefreshCookieDeleteOptions());
+        Response.Cookies.Delete("refreshToken", CreateRefreshCookieDeleteOptions());
+    }
+
+    private void AddPartitionedCookieAttribute(CookieOptions options)
+    {
+        if (!_environment.IsDevelopment())
+        {
+            options.Extensions.Add("Partitioned");
+        }
     }
 
     private SameSiteMode GetRefreshCookieSameSiteMode()

@@ -3,6 +3,7 @@
 import { useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import { useAuthStore } from '../store/useAuthStore'
+import AuthLoadingState from './AuthLoadingState'
 
 const ProtectedContent = ({ children }: { children: React.ReactNode }) => {
   const router = useRouter()
@@ -16,7 +17,7 @@ const ProtectedContent = ({ children }: { children: React.ReactNode }) => {
   }, [isAuthReady, isAuthenticated, router])
 
   if (!isAuthReady || !isAuthenticated) {
-    return null
+    return <AuthLoadingState />
   }
 
   return children
