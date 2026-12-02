@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using FakeNewsWebApp.Filters;
 using FakeNewsWebApp.Services;
 using Microsoft.AspNetCore.Mvc;
 
@@ -19,6 +20,7 @@ public class SingleClaimRequest
 
 [ApiController]
 [Route("api/[controller]")]
+[TypeFilter(typeof(ModelUnavailableExceptionFilter))]
 public class PredictionsController : ControllerBase
 {
     private readonly ArticleExtractor _articleExtractor;
@@ -82,7 +84,7 @@ public class PredictionsController : ControllerBase
 
             return Ok(result);
         }
-        catch
+        catch (Exception exception) when (exception is not ModelUnavailableException)
         {
             return BadRequest(new
             {

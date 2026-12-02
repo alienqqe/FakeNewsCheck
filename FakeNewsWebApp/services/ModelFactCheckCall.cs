@@ -32,21 +32,33 @@ public class ModelFactCheckCall
 
     public async Task<ModelFactCheckResponse> Verify(string claim, List<string> evidence)
     {
-        var response = await _httpClient.PostAsJsonAsync("/verify", new
+        try
         {
-            claim,
-            evidence
-        });
+            using var response = await _httpClient.PostAsJsonAsync("/verify", new
+            {
+                claim,
+                evidence
+            });
 
-        response.EnsureSuccessStatusCode();
+            response.EnsureSuccessStatusCode();
 
-        ModelFactCheckResponse? result = await response.Content.ReadFromJsonAsync<ModelFactCheckResponse>();
+            ModelFactCheckResponse? result = await response.Content.ReadFromJsonAsync<ModelFactCheckResponse>();
 
-        if (result is null)
-        {
-            throw new InvalidOperationException("Empty result.");
+            if (result is null)
+            {
+                throw new InvalidOperationException("Empty result.");
+            }
+
+            return result;
         }
-
-        return result;
+        catch (HttpRequestException exception) when (
+            exception.StatusCode is null || (int)exception.StatusCode >= 500)
+        {
+            throw new ModelUnavailableException(exception);
+        }
+        catch (TaskCanceledException exception)
+        {
+            throw new ModelUnavailableException(exception);
+        }
     }
 }
