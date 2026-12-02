@@ -200,7 +200,7 @@ const InputField = () => {
         </div>
       )}
 
-      {!isChecking && <ModelReadinessNotice notice={notice} />}
+      {!isChecking && <ModelReadinessNotice notice={notice} startupMessage={requestError} />}
 
       {requestError && !isChecking && !notice && (
         <div className='mt-5 rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700'>

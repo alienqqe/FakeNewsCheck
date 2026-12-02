@@ -1,10 +1,11 @@
 import type { ModelNotice } from '../hooks/useModelReadiness'
 
-export default function ModelReadinessNotice({ notice }: { notice: ModelNotice }) {
+export default function ModelReadinessNotice({ notice, startupMessage }: { notice: ModelNotice; startupMessage?: string }) {
   if (!notice) return null
 
   const messages = {
-    waiting: 'The model is starting. We will let you know here when it is ready.',
+    waiting: `${startupMessage || 'The model is starting.'} We will let you know here when it is ready.`,
+    checking: 'The model is unavailable. Checking whether it becomes available. We will let you know here when it is ready.',
     ready: 'Model is ready. You can check your article or claim now.',
     timeout: 'The model is taking longer than expected. Please try again later.',
     unavailable: 'Model readiness could not be checked. Please try again later.',

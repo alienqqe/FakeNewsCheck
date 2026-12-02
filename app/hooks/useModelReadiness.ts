@@ -7,16 +7,17 @@ import { requestApi } from '../utils/requestApi'
 
 type ModelStatus = {
   ready: boolean
-  state: 'ready' | 'starting' | 'unavailable'
+  state: 'ready' | 'starting' | 'checking' | 'unavailable'
 }
 
-export type ModelNotice = 'waiting' | 'ready' | 'timeout' | 'unavailable' | null
+export type ModelNotice = 'waiting' | 'checking' | 'ready' | 'timeout' | 'unavailable' | null
 
 const MAX_WAIT_MS = 5 * 60 * 1000
 
 export function useModelReadiness() {
   const [startedAt, setStartedAt] = useState<number | null>(null)
   const [expired, setExpired] = useState(false)
+  const [isStarting, setIsStarting] = useState(false)
 
   const query = useQuery({
     queryKey: ['model-readiness', startedAt],
@@ -55,6 +56,7 @@ export function useModelReadiness() {
   const resetReadiness = () => {
     setStartedAt(null)
     setExpired(false)
+    setIsStarting(false)
   }
 
   const handleModelError = (result: Extract<ApiResult<unknown>, { ok: false }>) => {
@@ -63,12 +65,13 @@ export function useModelReadiness() {
     }
 
     setExpired(false)
+    setIsStarting(result.code === 'MODEL_STARTING')
     setStartedAt(Date.now())
   }
 
   let notice: ModelNotice = null
   if (startedAt !== null) {
-    notice = ready ? 'ready' : unavailable ? 'unavailable' : expired ? 'timeout' : 'waiting'
+    notice = ready ? 'ready' : unavailable ? 'unavailable' : expired ? 'timeout' : isStarting ? 'waiting' : 'checking'
   }
 
   return { notice, resetReadiness, handleModelError }

@@ -28,23 +28,28 @@ public class ModelReadinessClient
 
             if (!response.IsSuccessStatusCode)
             {
-                return new(false, "starting");
+                return new(false, "checking");
             }
 
             using var body = await JsonDocument.ParseAsync(
                 await response.Content.ReadAsStreamAsync(cancellationToken), cancellationToken: cancellationToken);
+            if (body.RootElement.ValueKind != JsonValueKind.Object)
+            {
+                return new(false, "unavailable");
+            }
+
             bool ready = body.RootElement.TryGetProperty("ready", out var value) &&
                 value.ValueKind == JsonValueKind.True;
 
-            return new(ready, ready ? "ready" : "starting");
+            return new(ready, ready ? "ready" : "checking");
         }
         catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
         {
-            return new(false, "starting");
+            return new(false, "checking");
         }
         catch (Exception exception) when (exception is HttpRequestException or JsonException)
         {
-            return new(false, "starting");
+            return new(false, "checking");
         }
     }
 }
