@@ -71,6 +71,7 @@ public sealed class HuggingFaceSpaceService : IDisposable
             }
 
             // Only wake sleeping Spaces; respect manually paused or broken Spaces.
+            bool restartRequested = false;
             if (_stage == "SLEEPING" && _clock.GetUtcNow() >= _nextRestart)
             {
                 _nextRestart = _clock.GetUtcNow().AddMinutes(2);
@@ -82,12 +83,25 @@ public sealed class HuggingFaceSpaceService : IDisposable
                     response.EnsureSuccessStatusCode();
                     _stage = "STARTING";
                     _nextCheck = _clock.GetUtcNow().AddSeconds(5);
+                    restartRequested = true;
                     _logger.LogInformation("Requested wake-up for Hugging Face Space {SpaceId}.", spaceId);
                 }
                 catch (Exception exception) when (IsManagementFailure(exception))
                 {
                     _logger.LogWarning("Could not restart the Hugging Face Space ({FailureType}). Check the token's write permission.", exception.GetType().Name);
                 }
+            }
+
+            if (restartRequested)
+            {
+                throw new ModelUnavailableException(
+                    "A model restart was requested. Please wait for startup to finish, then try again.", isStarting: true);
+            }
+
+            if (_stage is "STARTING" or "BUILDING" or "APP_STARTING")
+            {
+                throw new ModelUnavailableException(
+                    "The model is starting. Please wait for startup to finish, then try again.", isStarting: true);
             }
 
             throw new ModelUnavailableException(new InvalidOperationException($"Space runtime stage: {_stage}."));

@@ -76,6 +76,11 @@ builder.Services.AddHttpClient("HuggingFaceManagement", client =>
 });
 builder.Services.AddSingleton<TimeProvider>(TimeProvider.System);
 builder.Services.AddSingleton<HuggingFaceSpaceService>();
+builder.Services.AddHttpClient<ModelReadinessClient>(client =>
+{
+    client.BaseAddress = new Uri(builder.Configuration["ModelService:BaseUrl"] ?? "http://localhost:8000");
+    client.Timeout = TimeSpan.FromSeconds(10);
+});
 
 builder.Services.AddHttpClient<ModelFactCheckCall>(client =>
 {

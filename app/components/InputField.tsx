@@ -4,6 +4,8 @@ import { useState } from 'react'
 import { useArticleStore } from '@/app/store/useArticleStore'
 import { usePredictTextMutation } from '../hooks/usePredictTextMutation'
 import { usePredictUrlMutation } from '../hooks/usePredictUrlMutation'
+import { useModelReadiness } from '../hooks/useModelReadiness'
+import ModelReadinessNotice from './ModelReadinessNotice'
 
 const InputField = () => {
   const articleLink = useArticleStore((state) => state.articleLink)
@@ -28,6 +30,7 @@ const InputField = () => {
     String(claimOffset),
   )
   const [requestError, setRequestError] = useState('')
+  const { notice, resetReadiness, handleModelError } = useModelReadiness()
 
   const getClaimOffsetValue = () => {
     if (claimOffsetInput.trim() === '') {
@@ -55,6 +58,7 @@ const InputField = () => {
     clearPredictionResult()
     clearClaimResult()
     setRequestError('')
+    resetReadiness()
 
     const res = await predictByUrlMutation.mutateAsync({
       url: articleLink,
@@ -65,6 +69,7 @@ const InputField = () => {
       setPredictionResult(res.data)
     } else {
       setRequestError(res.error)
+      handleModelError(res)
     }
   }
 
@@ -78,6 +83,7 @@ const InputField = () => {
     clearPredictionResult()
     clearClaimResult()
     setRequestError('')
+    resetReadiness()
 
     const res = await predictByTextMutation.mutateAsync({
       text: articleText,
@@ -88,6 +94,7 @@ const InputField = () => {
       setPredictionResult(res.data)
     } else {
       setRequestError(res.error)
+      handleModelError(res)
     }
   }
 
@@ -193,7 +200,9 @@ const InputField = () => {
         </div>
       )}
 
-      {requestError && !isChecking && (
+      {!isChecking && <ModelReadinessNotice notice={notice} />}
+
+      {requestError && !isChecking && !notice && (
         <div className='mt-5 rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700'>
           {requestError}
         </div>

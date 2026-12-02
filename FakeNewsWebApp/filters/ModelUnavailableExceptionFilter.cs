@@ -21,7 +21,7 @@ public class ModelUnavailableExceptionFilter : IExceptionFilter
         }
 
         _logger.LogWarning(exception, "The verification model is unavailable.");
-        context.Result = new ObjectResult(new { message = exception.Message })
+        context.Result = new ObjectResult(new { message = exception.Message, code = exception.Code })
         {
             StatusCode = StatusCodes.Status503ServiceUnavailable
         };

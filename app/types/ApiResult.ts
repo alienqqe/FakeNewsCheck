@@ -6,4 +6,5 @@ export type ApiResult<T> =
   | {
       ok: false
       error: string
+      code?: string
     }

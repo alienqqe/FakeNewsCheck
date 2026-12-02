@@ -30,27 +30,28 @@ async function parseError(response: Response) {
   const errorText = await response.text()
 
   if (!errorText) {
-    return `Request failed with status ${response.status}`
+    return { error: `Request failed with status ${response.status}` }
   }
 
   try {
     const errorJson = JSON.parse(errorText) as {
       message?: string
+      code?: string
       title?: string
       errors?: Record<string, string[]>
     }
 
     if (errorJson.message) {
-      return errorJson.message
+      return { error: errorJson.message, code: errorJson.code }
     }
 
     if (errorJson.errors) {
-      return Object.values(errorJson.errors).flat().join(' ')
+      return { error: Object.values(errorJson.errors).flat().join(' ') }
     }
 
-    return errorJson.title || errorText
+    return { error: errorJson.title || errorText }
   } catch {
-    return errorText
+    return { error: errorText }
   }
 }
 
@@ -94,7 +95,7 @@ export async function requestApi<T>(
     if (!response.ok) {
       return {
         ok: false,
-        error: await parseError(response),
+        ...(await parseError(response)),
       }
     }
 

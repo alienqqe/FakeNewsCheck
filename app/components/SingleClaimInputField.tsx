@@ -3,6 +3,8 @@
 import { useState } from 'react'
 import { useSingleClaimMutation } from '../hooks/useSingleClaimMutation'
 import { useArticleStore } from '../store/useArticleStore'
+import { useModelReadiness } from '../hooks/useModelReadiness'
+import ModelReadinessNotice from './ModelReadinessNotice'
 
 const SingleClaimInputField = () => {
   const singleClaim = useArticleStore((state) => state.singleClaim)
@@ -16,6 +18,7 @@ const SingleClaimInputField = () => {
   const singleClaimMutation = useSingleClaimMutation()
   const isChecking = singleClaimMutation.isPending
   const [requestError, setRequestError] = useState('')
+  const { notice, resetReadiness, handleModelError } = useModelReadiness()
 
   const handleSingleClaimCheck = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -27,6 +30,7 @@ const SingleClaimInputField = () => {
     clearClaimResult()
     clearPredictionResult()
     setRequestError('')
+    resetReadiness()
 
     const response = await singleClaimMutation.mutateAsync({ singleClaim })
 
@@ -34,6 +38,7 @@ const SingleClaimInputField = () => {
       setClaimResult(response.data)
     } else {
       setRequestError(response.error)
+      handleModelError(response)
     }
   }
 
@@ -64,7 +69,9 @@ const SingleClaimInputField = () => {
         {isChecking ? 'Checking...' : 'Check'}
       </button>
 
-      {requestError && !isChecking && (
+      {!isChecking && <ModelReadinessNotice notice={notice} />}
+
+      {requestError && !isChecking && !notice && (
         <div className='rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700'>
           {requestError}
         </div>

@@ -98,13 +98,15 @@ the equivalent configuration keys are `HuggingFace:Token` and
 `HuggingFace:SpaceId`, which can be set using .NET User Secrets.
 
 Before searching for evidence, the backend checks the Space runtime. If it is
-`SLEEPING`, it requests a restart and returns HTTP 503 with:
-"Model is starting or temporarily unavailable. Please try again shortly."
-Starting/building Spaces return the same response; try the fact-check again
-after startup finishes. The frontend does not automatically resubmit requests.
-Running Spaces are not restarted, and manually paused or failing Spaces require
-owner intervention. If the management API fails, the backend logs a warning and
-still attempts normal inference so a Hub outage does not block a healthy model.
+`SLEEPING`, it requests a restart and returns HTTP 503 with a message that model restart was requested, and asking user to wait for the restart.
+Starting/building Spaces return "The model is starting. Please wait for startup
+to finish, then try again."
+Running and manually paused spaces are not restarted.
+
+After a model startup/unavailable response, the open page checks
+`GET /api/model/status` every ten seconds and shows a ready notice when loading
+finishes. Polling stops on readiness, a configuration error ,after five minutes, or when the form unmounts. The API probes the model service's `GET /ready` endpoint, which initializes the
+model once before returning `{"ready": true}`.
 
 
 ## Database
@@ -199,6 +201,7 @@ Fact checking:
 POST /api/predictions/fact-check-url
 POST /api/predictions/fact-check-text
 POST /api/predictions/fact-check-claim
+GET  /api/model/status
 ```
 
 History:
@@ -213,6 +216,7 @@ Model service:
 
 ```text
 GET  /health
+GET  /ready
 POST /verify
 ```
 
