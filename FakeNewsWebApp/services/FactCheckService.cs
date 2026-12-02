@@ -21,11 +21,14 @@ public class FactCheckService
 
     private ModelFactCheckCall _modelFactCheckCall;
 
-    public FactCheckService(ClaimExtractor claimExtractor, WebSearchClient webSearchClient, ModelFactCheckCall modelFactCheckCall)
+    private readonly HuggingFaceSpaceService _spaceService;
+
+    public FactCheckService(ClaimExtractor claimExtractor, WebSearchClient webSearchClient, ModelFactCheckCall modelFactCheckCall, HuggingFaceSpaceService spaceService)
     {
         _claimExtractor = claimExtractor;
         _webSearchClient = webSearchClient;
         _modelFactCheckCall = modelFactCheckCall;
+        _spaceService = spaceService;
     }
 
     public async Task<FactCheckResponse> CheckArticleText(
@@ -33,6 +36,8 @@ public class FactCheckService
         int claimOffset = 0,
         int claimLimit = 5)
     {
+        await _spaceService.EnsureAvailableAsync();
+
         var extractionResult = _claimExtractor.ExtractClaims(
             articleText,
             claimOffset,
@@ -73,6 +78,8 @@ public class FactCheckService
 
     public async Task<ModelFactCheckResponse> CheckClaim(string claim)
     {
+        await _spaceService.EnsureAvailableAsync();
+
         var searchResults = await _webSearchClient.Search(claim);
 
         var evidenceResults = searchResults.Results

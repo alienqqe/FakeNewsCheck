@@ -80,6 +80,33 @@ Create `FakeNewsWebApp/appsettings.Development.json`:
 
 Do not commit `.env.local` or `appsettings.Development.json`.
 
+### Hugging Face Space Wake-Up
+
+When hosting the model on a Hugging Face Docker Space, configure these variables
+on the .NET backend (for example, in Render's Environment settings):
+
+```env
+HuggingFace__Token=your-fine-grained-token
+HuggingFace__SpaceId=sichkadenys/fake-news-model
+ModelService__BaseUrl=https://sichkadenys-fake-news-model.hf.space
+```
+
+Grant the token read/write access only to the selected Space. Keep it on the
+backend; never commit it or put it in a `NEXT_PUBLIC_` variable. These settings
+are optional when running the model locally. For local testing against a Space,
+the equivalent configuration keys are `HuggingFace:Token` and
+`HuggingFace:SpaceId`, which can be set using .NET User Secrets.
+
+Before searching for evidence, the backend checks the Space runtime. If it is
+`SLEEPING`, it requests a restart and returns HTTP 503 with:
+"Model is starting or temporarily unavailable. Please try again shortly."
+Starting/building Spaces return the same response; try the fact-check again
+after startup finishes. The frontend does not automatically resubmit requests.
+Running Spaces are not restarted, and manually paused or failing Spaces require
+owner intervention. If the management API fails, the backend logs a warning and
+still attempts normal inference so a Hub outage does not block a healthy model.
+
+
 ## Database
 
 The backend expects these tables:

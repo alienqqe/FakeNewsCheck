@@ -69,6 +69,14 @@ builder.Services.AddScoped<ClaimExtractor>();
 
 builder.Services.AddScoped<HistoryService>();
 
+builder.Services.AddHttpClient("HuggingFaceManagement", client =>
+{
+    client.BaseAddress = new Uri("https://huggingface.co/");
+    client.Timeout = TimeSpan.FromSeconds(10);
+});
+builder.Services.AddSingleton<TimeProvider>(TimeProvider.System);
+builder.Services.AddSingleton<HuggingFaceSpaceService>();
+
 builder.Services.AddHttpClient<ModelFactCheckCall>(client =>
 {
     string baseUrl = builder.Configuration["ModelService:BaseUrl"]
